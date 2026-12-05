@@ -653,6 +653,18 @@ function showGrantCompletedNotice(name,month,amount){
   n.textContent=`${name}さん｜${monthLabel(month)} ${amount.toLocaleString()}pt 付与済み完了`;
   n.hidden=false;clearTimeout(window.grantCompletedNoticeTimer);window.grantCompletedNoticeTimer=setTimeout(()=>{n.hidden=true},3500);
 }
+function refreshPointGrantView(){
+  const panel=document.getElementById('adminMonthly');
+  if(!panel)return;
+  const openPanels=[...page.querySelectorAll('details.admin-accordion[open]')].map(el=>el.id);
+  const {scrollX,scrollY}=window;
+  showMyPage();
+  for(const id of openPanels){
+    const accordion=document.getElementById(id);
+    if(accordion)accordion.open=true;
+  }
+  window.scrollTo({left:scrollX,top:scrollY,behavior:'instant'});
+}
 async function markPointsGranted(memberId,month,button){
   if(!isParent()||saveInProgress)return;
   const m=memberById(memberId);if(!m)return;
@@ -674,7 +686,7 @@ async function markPointsGranted(memberId,month,button){
   const ok=await save();
   if(ok){
     if(button)button.textContent='付与済み完了';
-    showMyPage();setTimeout(()=>openAdminAccordion('adminMonthly'),30);
+    refreshPointGrantView();
     showGrantCompletedNotice(m.name,month,amount);
   }else{
     db=normalizeDB(before);syncIdentityFromIds();
@@ -691,7 +703,7 @@ async function cancelPointGrant(memberId,batchId,button){
   if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent='取り消し中…'}
   batch.cancelledAt=new Date().toISOString();batch.cancelledBy=userId||user;
   const ok=await save();
-  if(ok){showMyPage();setTimeout(()=>openAdminAccordion('adminMonthly'),30);alert(`${m.name}さんの ${monthLabel(month)} ${amount.toLocaleString()}pt を未付与に戻しました。`)}
+  if(ok){refreshPointGrantView();alert(`${m.name}さんの ${monthLabel(month)} ${amount.toLocaleString()}pt を未付与に戻しました。`)}
   else{db=normalizeDB(before);syncIdentityFromIds();if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=oldText}}
 }
 async function cancelLegacyPointGrant(memberId,month,button){
@@ -706,7 +718,7 @@ async function cancelLegacyPointGrant(memberId,month,button){
   if(!m.pointGrantMonthState||typeof m.pointGrantMonthState!=='object')m.pointGrantMonthState={};
   m.pointGrantMonthState[month]={status:'ungranted',updatedAt:new Date().toISOString(),updatedBy:userId||user};
   const ok=await save();
-  if(ok){showMyPage();setTimeout(()=>openAdminAccordion('adminMonthly'),30);alert(`${m.name}さんの ${monthLabel(month)} ${amount.toLocaleString()}pt を未付与に戻しました。`)}
+  if(ok){refreshPointGrantView();alert(`${m.name}さんの ${monthLabel(month)} ${amount.toLocaleString()}pt を未付与に戻しました。`)}
   else{db=normalizeDB(before);syncIdentityFromIds();if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=oldText}}
 }
 async function cancelAllPointGrants(memberId,month,button){
@@ -722,7 +734,7 @@ async function cancelAllPointGrants(memberId,month,button){
   m.pointGrantMonthState[month]={status:'ungranted',updatedAt:new Date().toISOString(),updatedBy:userId||user};
   (m.pointGrantBatches||[]).forEach(b=>{if(b&&b.month===month&&!b.cancelledAt){b.cancelledAt=new Date().toISOString();b.cancelledBy=userId||user}});
   const ok=await save();
-  if(ok){const savedMember=memberById(memberId);const remaining=Math.round(grantedPointsForMonth(savedMember.name,month));showMyPage();setTimeout(()=>openAdminAccordion('adminMonthly'),30);if(remaining===0)alert(`${savedMember.name}さんの ${monthLabel(month)} ${amount.toLocaleString()}pt を未付与に戻しました。`);else alert('取り消し状態を保存できませんでした。もう一度お試しください。')}
+  if(ok){const savedMember=memberById(memberId);const remaining=Math.round(grantedPointsForMonth(savedMember.name,month));refreshPointGrantView();if(remaining===0)alert(`${savedMember.name}さんの ${monthLabel(month)} ${amount.toLocaleString()}pt を未付与に戻しました。`);else alert('取り消し状態を保存できませんでした。もう一度お試しください。')}
   else{db=normalizeDB(before);syncIdentityFromIds();if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=oldText}}
 }
 function grantBatchHistoryHTML(m,month){
